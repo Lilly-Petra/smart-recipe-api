@@ -1,49 +1,61 @@
 @SmartRecipe_Api_HostAddress = https://localhost:7202
+# After POST, replace 0 with the Id returned in its response.
+# Use the same newly created recipe for all requests below.
+@RecipeId = 0
 
-# Get all recipes
+### List recipes (200)
 GET {{SmartRecipe_Api_HostAddress}}/api/recipes
 Accept: application/json
 
-###
-# Get a specific recipe by ID
-GET {{SmartRecipe_Api_HostAddress}}/api/recipes/2
-Accept: application/json
-
-###
-# Get a specific recipe by ID that does not exist
-GET {{SmartRecipe_Api_HostAddress}}/api/recipes/19
-Accept: application/json
-
-###
-# Create a recipe
+### Create a recipe (201; response includes Id and Location)
 POST {{SmartRecipe_Api_HostAddress}}/api/recipes
 Content-Type: application/json
 
 {
   "name": "Vegetable Curry",
-  "mainIngredient": "Chickpeas"
+  "mainIngredient": "Chickpeas",
+  "sourceUrl": "https://example.com/recipes/vegetable-curry"
 }
 
-###
-# Get a newly created recipe by ID
-GET {{SmartRecipe_Api_HostAddress}}/api/recipes/2
+### Get the created recipe (200 after setting RecipeId above)
+GET {{SmartRecipe_Api_HostAddress}}/api/recipes/{{RecipeId}}
 Accept: application/json
 
-###
-#Update a recipe
-PUT {{SmartRecipe_Api_HostAddress}}/api/recipes/2
+### Update the same recipe, including SourceUrl (200)
+PUT {{SmartRecipe_Api_HostAddress}}/api/recipes/{{RecipeId}}
 Content-Type: application/json
 
 {
   "name": "Bean Curry",
+  "mainIngredient": "Beans",
+  "sourceUrl": "https://example.com/recipes/bean-curry"
+}
+
+### Clear SourceUrl (200; omitting sourceUrl also clears it)
+PUT {{SmartRecipe_Api_HostAddress}}/api/recipes/{{RecipeId}}
+Content-Type: application/json
+
+{
+  "name": "Bean Curry",
+  "mainIngredient": "Beans",
+  "sourceUrl": null
+}
+
+### Invalid creation (400 validation problem details; nothing saved)
+POST {{SmartRecipe_Api_HostAddress}}/api/recipes
+Content-Type: application/json
+
+{
+  "name": "   ",
   "mainIngredient": "Beans"
 }
 
-###
-#delete a recipe
-DELETE {{SmartRecipe_Api_HostAddress}}/api/recipes/4
+### Delete the same created recipe (204; destructive)
+DELETE {{SmartRecipe_Api_HostAddress}}/api/recipes/{{RecipeId}}
 
-###
-#Verify that the recipe has been deleted  
-GET {{SmartRecipe_Api_HostAddress}}/api/recipes/2  
+### Verify that exact recipe was deleted (404)
+GET {{SmartRecipe_Api_HostAddress}}/api/recipes/{{RecipeId}}
 Accept: application/json
+
+### Deleting it again returns 404
+DELETE {{SmartRecipe_Api_HostAddress}}/api/recipes/{{RecipeId}}

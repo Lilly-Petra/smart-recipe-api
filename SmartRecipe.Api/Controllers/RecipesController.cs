@@ -43,14 +43,14 @@ namespace SmartRecipe.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Recipe>> CreateRecipe(Recipe recipe)
+        public async Task<ActionResult<Recipe>> CreateRecipe(RecipeDto recipeDto)
         {
-            if (string.IsNullOrWhiteSpace(recipe.Name) ||
-                string.IsNullOrWhiteSpace(recipe.MainIngredient))
+            var recipe = new Recipe
             {
-                return BadRequest("Name and MainIngredient are required.");
-            }
-
+                Name = recipeDto.Name,
+                MainIngredient = recipeDto.MainIngredient,
+                SourceUrl = recipeDto.SourceUrl
+            };
 
             _context.Recipes.Add(recipe);
             await _context.SaveChangesAsync();
@@ -59,28 +59,24 @@ namespace SmartRecipe.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Recipe>> UpdateRecipe(int id, Recipe recipe)
+        public async Task<ActionResult<Recipe>> UpdateRecipe(int id, RecipeDto recipeDto)
         {
             // in a real application, you would update the recipe in a database here.
-            var recipe2update = await _context.Recipes.FirstOrDefaultAsync(r => r.Id == id);
+            var recipe = await _context.Recipes.FirstOrDefaultAsync(r => r.Id == id);
 
-            if (recipe2update is null)
+            if (recipe is null)
             {
                 return NotFound();
             }
-            if (string.IsNullOrWhiteSpace(recipe.Name) ||
-                string.IsNullOrWhiteSpace(recipe.MainIngredient))
-            {
-                return BadRequest("Name and MainIngredient are required.");
-            }
 
-            recipe2update.Name = recipe.Name;
-            recipe2update.MainIngredient = recipe.MainIngredient;
+            recipe.Name = recipeDto.Name;
+            recipe.MainIngredient = recipeDto.MainIngredient;
+            recipe.SourceUrl = recipeDto.SourceUrl;
 
-            _context.Recipes.Update(recipe2update);
+            _context.Recipes.Update(recipe);
             await _context.SaveChangesAsync();
 
-            return Ok(recipe2update);
+            return Ok(recipe);
         }
 
         [HttpDelete("{id}")]
