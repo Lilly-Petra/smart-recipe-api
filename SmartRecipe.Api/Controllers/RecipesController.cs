@@ -18,13 +18,21 @@ namespace SmartRecipe.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Recipe>>> GetRecipes()
+        public async Task<ActionResult<IEnumerable<RecipeResponseDto>>> GetRecipes()
         {
             var recipes = await _context.Recipes
                 .AsNoTracking()
                 .ToListAsync();
 
-            return Ok(recipes);
+            var recipeDtos = recipes.Select(r => new RecipeResponseDto
+            {
+                Id = r.Id,
+                Name = r.Name,
+                MainIngredient = r.MainIngredient,
+                SourceUrl = r.SourceUrl
+            });
+
+            return Ok(recipeDtos);
         }
 
         [HttpGet("{id}")]
@@ -51,7 +59,7 @@ namespace SmartRecipe.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Recipe>> CreateRecipe(RecipeDto recipeDto)
+        public async Task<ActionResult<RecipeResponseDto>> CreateRecipe(RecipeDto recipeDto)
         {
             var recipe = new Recipe
             {
@@ -63,11 +71,19 @@ namespace SmartRecipe.Api.Controllers
             _context.Recipes.Add(recipe);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetRecipe), new { id = recipe.Id }, recipe);
+            var recipeResponseDto = new RecipeResponseDto
+            {
+                Id = recipe.Id,
+                Name = recipe.Name,
+                MainIngredient = recipe.MainIngredient,
+                SourceUrl = recipe.SourceUrl
+            };
+
+            return CreatedAtAction(nameof(GetRecipe), new { id = recipe.Id }, recipeResponseDto);
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Recipe>> UpdateRecipe(int id, RecipeDto recipeDto)
+        public async Task<ActionResult<RecipeResponseDto>> UpdateRecipe(int id, RecipeDto recipeDto)
         {
             // in a real application, you would update the recipe in a database here.
             var recipe = await _context.Recipes.FirstOrDefaultAsync(r => r.Id == id);
@@ -84,11 +100,19 @@ namespace SmartRecipe.Api.Controllers
             _context.Recipes.Update(recipe);
             await _context.SaveChangesAsync();
 
-            return Ok(recipe);
+            var recipeResponseDto = new RecipeResponseDto
+            {
+                Id = recipe.Id,
+                Name = recipe.Name,
+                MainIngredient = recipe.MainIngredient,
+                SourceUrl = recipe.SourceUrl
+            };
+
+            return Ok(recipeResponseDto);
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<Recipe>> DeleteRecipe(int id)
+        public async Task<IActionResult> DeleteRecipe(int id)
         {
             var recipe = await _context.Recipes.FirstOrDefaultAsync(r => r.Id == id);
 
