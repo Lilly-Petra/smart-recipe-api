@@ -28,7 +28,7 @@ namespace SmartRecipe.Api.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Recipe>> GetRecipe(int id)
+        public async Task<ActionResult<RecipeResponseDto>> GetRecipe(int id)
         {
             var recipe = await _context.Recipes
                 .AsNoTracking()
@@ -39,7 +39,15 @@ namespace SmartRecipe.Api.Controllers
                 return NotFound();
             }
 
-            return Ok(recipe);
+            var recipeDto = new RecipeResponseDto
+            {
+                Id = recipe.Id,
+                Name = recipe.Name,
+                MainIngredient = recipe.MainIngredient,
+                SourceUrl = recipe.SourceUrl
+            };
+
+            return Ok(recipeDto);
         }
 
         [HttpPost]
