@@ -20,19 +20,17 @@ namespace SmartRecipe.Api.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<RecipeResponseDto>>> GetRecipes()
         {
-            var recipes = await _context.Recipes
-                .AsNoTracking()
-                .ToListAsync();
-
-            var recipeDtos = recipes.Select(r => new RecipeResponseDto
+            var recipes = await _context.Recipes.Select(r => new RecipeResponseDto
             {
                 Id = r.Id,
                 Name = r.Name,
                 MainIngredient = r.MainIngredient,
                 SourceUrl = r.SourceUrl
-            });
+            })
+                .AsNoTracking()
+                .ToListAsync();
 
-            return Ok(recipeDtos);
+            return Ok(recipes);
         }
 
         [HttpGet("{id}")]
