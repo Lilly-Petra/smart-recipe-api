@@ -7,6 +7,10 @@
 GET {{SmartRecipe_Api_HostAddress}}/api/recipes
 Accept: application/json
 
+### List recipes by main ingredient (200)
+GET {{SmartRecipe_Api_HostAddress}}/api/recipes?mainIngredient=Beans
+Accept: application/json
+
 ### Create a recipe (201; response includes Id and Location)
 POST {{SmartRecipe_Api_HostAddress}}/api/recipes
 Content-Type: application/json

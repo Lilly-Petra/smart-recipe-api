@@ -18,9 +18,16 @@ namespace SmartRecipe.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<RecipeResponseDto>>> GetRecipes()
+        public async Task<ActionResult<IEnumerable<RecipeResponseDto>>> GetRecipes([FromQuery] string? mainIngredient)
         {
-            var recipes = await _context.Recipes.Select(r => new RecipeResponseDto
+            IQueryable<Recipe> recipesQuery = _context.Recipes;
+
+            if (!string.IsNullOrEmpty(mainIngredient))
+            {
+                recipesQuery = recipesQuery.Where(r => r.MainIngredient == mainIngredient);
+            }
+
+            var recipes = await recipesQuery.Select(r => new RecipeResponseDto
             {
                 Id = r.Id,
                 Name = r.Name,

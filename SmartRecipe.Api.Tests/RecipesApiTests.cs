@@ -1,10 +1,10 @@
-using System.Net;
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SmartRecipe.Api.Data;
+using System.Net;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace SmartRecipe.Api.Tests;
@@ -51,6 +51,23 @@ public sealed class RecipesApiTests
 
         Assert.NotEqual(first.Id, second.Id);
         Assert.Equal(new[] { first, second }.OrderBy(recipe => recipe.Id), recipes.OrderBy(recipe => recipe.Id));
+    }
+
+    [Fact]
+    public async Task GetCollection_WithMultipleRecipes_ReturnsAllRecipesByMainIngredient()
+    {
+        using var database = new RecipeTestDatabase();
+        await using var app = await database.StartApplicationAsync();
+        using var client = CreateClient(app);
+        var first = await CreateRecipeAsync(client, "Lentil soup");
+        var carrotSoup = await CreateRecipeAsync(client, "Carrot soup", "Carrot");
+
+        using var response = await client.GetAsync($"{RecipesPath}?mainIngredient=Carrot");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var recipes = await ReadJsonAsync<RecipeResponse[]>(response);
+        var result = Assert.Single(recipes);
+        Assert.Equal(carrotSoup.Id, result.Id);
     }
 
     [Fact]
@@ -269,9 +286,8 @@ public sealed class RecipesApiTests
 
     private static string RecipePath(int id) => $"{RecipesPath}/{id}";
 
-    private static async Task<RecipeResponse> CreateRecipeAsync(HttpClient client, string name = "Lentil soup")
+    private static async Task<RecipeResponse> CreateRecipeAsync(HttpClient client, string name = "Lentil soup", string mainIngredient = "Lentil")
     {
-        const string mainIngredient = "Lentil";
         using var response = await client.PostAsJsonAsync(RecipesPath, new
         {
             name,
