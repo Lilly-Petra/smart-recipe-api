@@ -9,6 +9,14 @@ namespace SmartRecipe.Api.Data
         {
         }
 
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Recipe>();
+            modelBuilder.Entity<Ingredient>();
+            modelBuilder.Entity<RecipeIngredient>()
+                .HasKey(ri => new { ri.RecipeId, ri.IngredientId });
+        }
+
         public DbSet<Recipe> Recipes => Set<Recipe>();
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SmartRecipe.Api.Data;
+using SmartRecipe.Api.Models;
 using System.Net;
 using System.Net.Http.Json;
 using Xunit;
@@ -276,6 +277,38 @@ public sealed class RecipesApiTests
         using var restartedClient = CreateClient(restartedApp);
 
         Assert.Equal(saved, await GetRecipeAsync(restartedClient, saved.Id));
+    }
+
+    [Fact]
+    public async Task RecipeIngredients_CanBeSavedAndLoadedFromSqlite()
+    {
+        using var database = new RecipeTestDatabase();
+        await using var app = await database.StartApplicationAsync();
+        using var client = CreateClient(app);
+
+        var savedRecipe = await CreateRecipeAsync(client, "Lentil soup");
+
+        await using var writeScope = app.Services.CreateAsyncScope();
+        var db = writeScope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        db.Set<RecipeIngredient>().Add(new RecipeIngredient
+        {
+            RecipeId = savedRecipe.Id,
+            Ingredient = new Ingredient { Name = "Carrot" }
+        });
+
+        await db.SaveChangesAsync();
+
+        await using var readScope = app.Services.CreateAsyncScope();
+        var readDb = readScope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var recipe = await readDb.Recipes
+            .Include(r => r.RecipeIngredients)
+            .ThenInclude(link => link.Ingredient)
+            .SingleAsync(r => r.Id == savedRecipe.Id);
+
+        var link = Assert.Single(recipe.RecipeIngredients);
+        Assert.Equal("Carrot", link.Ingredient.Name);
     }
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> app) => app.CreateClient(new()
