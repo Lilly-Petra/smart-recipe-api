@@ -60,15 +60,30 @@ public sealed class RecipesApiTests
         using var database = new RecipeTestDatabase();
         await using var app = await database.StartApplicationAsync();
         using var client = CreateClient(app);
-        var first = await CreateRecipeAsync(client, "Lentil soup");
-        var carrotSoup = await CreateRecipeAsync(client, "Carrot soup", "Carrot");
+        var savedRecipe = await CreateRecipeAsync(client, "Lentil soup");
+        var secondRecipe = await CreateRecipeAsync(client, "Carrot soup", "Carrot");
+        var thirdRecipe = await CreateRecipeAsync(client, "Poridge", "Oats");
 
-        using var response = await client.GetAsync($"{RecipesPath}?mainIngredient=Carrot");
+        await using var writeScope = app.Services.CreateAsyncScope();
+        var db = writeScope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        db.Set<RecipeIngredient>().Add(new RecipeIngredient
+        {
+            RecipeId = savedRecipe.Id,
+            Ingredient = new Ingredient { Name = "Carrot" }
+        });
+
+        await db.SaveChangesAsync();
+
+        using var response = await client.GetAsync($"{RecipesPath}?ingredient=Carrot");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var recipes = await ReadJsonAsync<RecipeResponse[]>(response);
-        var result = Assert.Single(recipes);
-        Assert.Equal(carrotSoup.Id, result.Id);
+
+        Assert.Collection(
+            recipes,
+            first => Assert.Equal(secondRecipe.Id, first.Id),
+            second => Assert.Equal(savedRecipe.Id, second.Id));
     }
 
     [Fact]
