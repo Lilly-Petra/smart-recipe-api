@@ -24,8 +24,10 @@ namespace SmartRecipe.Api.Controllers
 
             if (!string.IsNullOrEmpty(ingredient))
             {
-                recipesQuery = recipesQuery.Where(r => r.MainIngredient == ingredient ||
-                            r.RecipeIngredients.Any(link => link.Ingredient.Name == ingredient)).OrderByDescending(r => r.MainIngredient == ingredient);
+                recipesQuery = recipesQuery
+                    .Where(r => EF.Functions.Collate(r.MainIngredient, "NOCASE") == ingredient ||
+                        r.RecipeIngredients.Any(link => EF.Functions.Collate(link.Ingredient.Name, "NOCASE") == ingredient))
+                    .OrderByDescending(r => EF.Functions.Collate(r.MainIngredient, "NOCASE") == ingredient);
             }
 
             var recipes = await recipesQuery.Select(r => new RecipeResponseDto

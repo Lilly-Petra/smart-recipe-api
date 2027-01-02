@@ -54,8 +54,10 @@ public sealed class RecipesApiTests
         Assert.Equal(new[] { first, second }.OrderBy(recipe => recipe.Id), recipes.OrderBy(recipe => recipe.Id));
     }
 
-    [Fact]
-    public async Task GetCollection_WithMultipleRecipes_ReturnsAllRecipesByMainIngredient()
+    [Theory]
+    [InlineData("Carrot")]
+    [InlineData("carrot")]
+    public async Task GetCollection_WithMultipleRecipes_ReturnsAllRecipesByMainIngredient(string searchTerm)
     {
         using var database = new RecipeTestDatabase();
         await using var app = await database.StartApplicationAsync();
@@ -75,7 +77,7 @@ public sealed class RecipesApiTests
 
         await db.SaveChangesAsync();
 
-        using var response = await client.GetAsync($"{RecipesPath}?ingredient=Carrot");
+        using var response = await client.GetAsync($"{RecipesPath}?ingredient={searchTerm}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var recipes = await ReadJsonAsync<RecipeResponse[]>(response);
